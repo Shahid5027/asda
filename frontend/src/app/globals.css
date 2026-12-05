@@ -1,0 +1,72 @@
+@import "tailwindcss";
+
+/*
+ * CyberShield Editorial Security Noir Palette (OKLCH semantic tokens only).
+ * Hues are strictly constrained to cool obsidian neutrals + a single warm amber signal (--accent)
+ * alongside strictly functional audit/severity states.
+ */
+:root {
+  --background: oklch(0.125 0.006 250);
+  --surface: oklch(0.158 0.006 250);
+  --surface-subtle: oklch(0.14 0.005 250);
+  --border: oklch(0.245 0.007 250);
+  --border-strong: oklch(0.35 0.008 250);
+  --foreground: oklch(0.945 0.004 90);
+  --muted: oklch(0.67 0.008 250);
+  --primary: oklch(0.935 0.006 90);
+  --primary-foreground: oklch(0.125 0.006 250);
+  --accent: oklch(0.73 0.16 55);
+  --ok: oklch(0.74 0.12 155);
+  --warn: oklch(0.79 0.13 82);
+  --critical: oklch(0.65 0.19 25);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-subtle: var(--surface-subtle);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-accent: var(--accent);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-critical: var(--critical);
+  --font-sans: var(--font-display-sans), system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-tech-mono), ui-monospace, SFMono-Regular, monospace;
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  text-rendering: optimizeLegibility;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes panel-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.reveal-in {
+  animation: panel-reveal 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal-in {
+    animation: none;
+  }
+}

@@ -1,0 +1,33 @@
+# OWASP ZAP Baseline Automation Framework Template (Passive + Spider Only)
+# Target URL is injected dynamically per isolated container run.
+env:
+  contexts:
+    - name: "cybershield-scope"
+      urls:
+        - "__TARGET_URL__"
+      includePaths:
+        - "__TARGET_ORIGIN__.*"
+  parameters:
+    failOnError: false
+    failOnWarning: false
+    progressToStdout: true
+jobs:
+  - type: passiveScan-config
+    parameters:
+      maxAlertsPerRule: 10
+      scanOnlyInScope: true
+  - type: spider
+    parameters:
+      context: "cybershield-scope"
+      maxDuration: 1
+      maxDepth: 3
+      maxChildren: 15
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 1
+  - type: report
+    parameters:
+      template: "traditional-json"
+      reportDir: "/output"
+      reportFile: "zap.json"
+      reportTitle: "CyberShield ZAP Baseline Report"

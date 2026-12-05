@@ -1,0 +1,18 @@
+# CyberShield Security Model
+
+## Core Security Invariants
+
+1. **No Host Execution of Uploaded Code:** Uploaded ZIP projects are treated strictly as untrusted static artifacts. No `pip install`, `npm install`, `setup.py`, `postinstall`, or user code is executed on the host.
+2. **Archive Safety (Phase 2 — Implemented in `backend/app/security/zip_extractor.py`):**
+   - Streaming upload enforcement up to `MAX_UPLOAD_BYTES` (50 MB default).
+   - Path validation rejects absolute paths, Windows drive letters, null bytes, `..` traversal, Windows reserved names (`CON`, `NUL`, etc.), and nesting > 20 levels.
+   - Rejects UNIX symlinks (`S_ISLNK`), special device/FIFO/socket entries, duplicate archive members, and encrypted entries.
+   - Streaming decompression checks actual extracted bytes against `MAX_SINGLE_FILE_BYTES` (10 MB), `MAX_EXTRACTED_BYTES` (250 MB), `MAX_ARCHIVE_FILES` (10,000), and `MAX_COMPRESSION_RATIO` (50:1 above 64 KB), rolling back partial files on failure.
+3. **SSRF & Target Authorization (Phase 9 — Implemented in `backend/app/security/ssrf_guard.py`, `domain_verification.py`, `zap_adapter.py`):**
+   - Rejects non-HTTP(S) schemes, embedded credentials, non-standard ports (only 80/443 outside controlled lab mode), internal suffixes (`.local`, `.internal`, `.localhost`), private IPv4/IPv6 ranges, loopback, CGNAT, and cloud metadata (`169.254.0.0/16`, `fe80::/10` — blocked even in `CONTROLLED_LAB_MODE`).
+   - Resolves DNS safely (`validate_and_resolve_target`) rejecting any hostname that maps to mixed public + private IPs, and pins the validated IP onto `urllib3` TCP connections (`_pinned_dns_connection`) across every manual redirect hop (`MAX_REDIRECTS=5`) to defeat DNS rebinding.
+   - Live target registration requires explicit user authorization confirmation, and OWASP ZAP Automation Framework baseline scans require domain ownership verification (`meta`, `/.well-known/cybershield-verify.txt`, or DNS TXT) unless `CONTROLLED_LAB_MODE=true`.
+4. **Worker Isolation (Phase 5):** Standalone scanners (`semgrep`, `trivy`, `gitleaks`, `zaproxy`) run as non-root isolated containers (`--cap-drop=ALL`, `--security-opt=no-new-privileges:true`, read-only source mounts, `--network=none` for static scans, and strict memory/CPU/PID/timeout bounds). Never mount `/var/run/docker.sock` inside untrusted containers.
+5. **Secret Redaction (Phase 8 & 11):** Gitleaks always executes with `--redact=100`. Application-level scrubbers strip secrets before persisting findings, writing logs, or calling OpenRouter. AI prompts wrap untrusted data in prompt-injection fences and omit code snippets for secret findings.
+6. **Human Approval & Rollback (Phase 12–14):** AI never auto-applies patches. Approved diffs are applied to an isolated snapshot copy, validated syntactically and via targeted scanner re-run, and automatically rolled back if verification fails. Secured project ZIP exports skip symlinks/traversal paths and strip `.git`, `.db`/`.sqlite`, `.env*` secrets, private keys, and internal temp directories.
+7. **Strix Autonomous Pentesting Policy (Phase 15):** `StrixAdapter` (`backend/app/integrations/strix_adapter.py`) is strictly disabled by default (`STRIX_ENABLED=false`) and refuses autonomous execution unless all 9 mandatory safety gates pass — including explicit user authorization, verified domain ownership, strict single-host external scope, capability drop, CPU/memory/timeout bounds, immutable audit logging, and a dedicated egress-allowlist proxy firewall sidecar blocking host/LAN/metadata egress. Because Docker Desktop Compose runtime does not enforce an egress-allowlist firewall sidecar, Strix intentionally stays disabled (`status: "not_run"`).
